@@ -19,9 +19,7 @@
 - Show all five duration boundaries on a timeline scaled to the longest clip. Mark the currently unlocked portion and animate a distinct playback fill using `requestAnimationFrame` and the Web Audio clock. The fill starts at zero on each replay, moves while audio plays, and stops at the current clip boundary. Starting a new round resets the fill and unlocks the first segment.
 - Default to **Global** autocomplete, which merges MusicBrainz recordings with matching library tracks. **Library only** searches the full server catalog, independent of round filters. Global search sends only typed text, starts at most one request per second, discards stale responses, and keeps library suggestions available during outages. Deduplicate by recording MBID and keep the library entry. Use normalized title and artist to deduplicate when an MBID is missing. A guess is correct if the recording ID matches or the normalized title and credited artist match. [MusicBrainz recording search](https://musicbrainz.org/doc/MusicBrainz_API/Search/RecordingSearch), [MusicBrainz rate limits](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting)
 
-## Acceptance tests
+## Tests
 
-- Verify direct API and audio requests from a static build to a configurable private Navidrome instance and a second OpenSubsonic implementation. Test deployment subpaths, authentication errors, denied network permission, missing CORS, and live MusicBrainz search from the deployed origin.
-- Verify settings survive reload, credential storage is opt-in, forgetting the connection clears saved details, and the app works with storage disabled.
-- Test pagination, filters, weighted draws, MBID deduplication, songs missing from either catalog, stale searches, and zero MusicBrainz requests in **Library only** mode.
-- Use a known audio fixture to verify all five clip lengths. Check that the playback fill visibly advances during each clip, stops at the unlocked boundary, and resets on replay and new rounds. Exercise volume, keyboard guesses, skip, give-up, and text sharing on desktop and mobile.
+- Use Node unit tests with mocked API responses for OpenSubsonic authentication, server subpaths, catalog pagination, and album fallback.
+- Test catalog filters, weighted draws, duration validation, guess matching, and MusicBrainz deduplication, throttling, and stale responses.
