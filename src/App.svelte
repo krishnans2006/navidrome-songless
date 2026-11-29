@@ -277,6 +277,27 @@
     }
   }
 
+  async function flyCorrectBadge(badge) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    await tick();
+    const attempts = badge.closest('.game')?.querySelector('.attempts');
+    if (!attempts || !badge.isConnected) return;
+
+    const fourth = attempts.children[3].getBoundingClientRect();
+    const fifth = attempts.children[4].getBoundingClientRect();
+    const to = badge.getBoundingClientRect();
+    const x = fourth.left + fourth.width / 2 - (to.left + to.width / 2);
+    const y = (fourth.bottom + fifth.top) / 2 - (to.top + to.height / 2);
+    const centered = `translate(${x}px, ${y}px) scale(2)`;
+
+    badge.animate([
+      { transform: centered },
+      { transform: centered, offset: 0.55, easing: 'ease-in-out' },
+      { transform: 'translate(0px, 0px) scale(1)' },
+    ], { duration: 1000 });
+  }
+
   function timeLabel(seconds) {
     return `${numberFormat.format(seconds)} s`;
   }
@@ -311,6 +332,7 @@
       </section>
     {:else}
       <section class="panel game" aria-label="Song guessing game">
+        <p class="sr-only" role="status">{round.result === 'won' ? 'Correct guess!' : ''}</p>
         <div class="playback">
           <div class="playback-head">
             <div class="play-control">
@@ -323,8 +345,10 @@
                   <strong>{playback === 'loading' ? 'Loading clip…' : playback === 'playing' ? 'Playing clip' : 'Play clip'}</strong>
                   <span class="clip-time">{timeLabel(unlocked)} unlocked</span>
                 </div>
+              {:else if round.result === 'won'}
+                <strong class="correct-badge" use:flyCorrectBadge><span aria-hidden="true">✓</span> Correct!</strong>
               {:else}
-                <strong>{round.result === 'won' ? 'Correct' : 'Round over'}</strong>
+                <strong>Round over</strong>
               {/if}
             </div>
             <label class="volume">

@@ -282,10 +282,31 @@ button.play {
   font-variant-numeric: tabular-nums;
 }
 
-.attempts .current { border-color: #758b75; background: #202b22; }
+.attempts .current { border-color: #67736d; background: #202825; }
 .attempts .wrong { border-color: #805b53; }
-.attempts .correct { border-color: #9bbf79; }
+.attempts .correct { border-color: var(--accent); background: #2d3d25; }
 .attempts .skip { color: var(--muted); }
+
+.correct-badge {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .4rem .75rem;
+  border-radius: .5rem;
+  background: var(--accent);
+  color: #1b2813;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .correct-badge { animation: correct-highlight 650ms ease-out; }
+}
+
+@keyframes correct-highlight {
+  from { box-shadow: 0 0 0 .25rem #d5f59875; }
+  to { box-shadow: 0 0 0 .55rem transparent; }
+}
 
 .autocomplete { position: relative; }
 
