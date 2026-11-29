@@ -63,8 +63,8 @@
     ));
   });
 
-  let unlocked = $derived(round?.durations[Math.min(round.attempts.length, 4)] ?? 0);
   let longest = $derived(round?.durations.at(-1) ?? 1);
+  let unlocked = $derived(round?.result ? longest : round?.durations[Math.min(round.attempts.length, 4)] ?? 0);
   let shareText = $derived.by(() => {
     if (!round?.result) return '';
     const score = round.result === 'won' ? round.attempts.length : 'X';
@@ -211,11 +211,12 @@
   }
 
   async function play() {
-    if (!round || round.result || playback === 'loading') return;
+    if (!round || playback === 'loading') return;
     stopPlayback();
     if (!pendingClip) prepareClip();
     const request = audioRequest;
     const clip = pendingClip;
+    const result = round.result;
     playbackError = '';
     playback = 'loading';
 
@@ -223,6 +224,7 @@
       await audio.open(settings.volume);
       const buffer = await clip;
       request.signal.throwIfAborted();
+      if (round.result !== result) return;
       if (!buffer) {
         playback = 'idle';
         return;
@@ -230,7 +232,7 @@
       playback = 'playing';
       audio.play(buffer, unlocked);
     } catch (error) {
-      if (request.signal.aborted) return;
+      if (request.signal.aborted || round.result !== result) return;
       playback = 'idle';
       playbackError = error.name === 'EncodingError' ? 'This browser could not decode the track.' : error.message;
     }
@@ -247,7 +249,7 @@
   }
 
   function finish(result) {
-    discardClip();
+    stopPlayback();
     round.result = result;
     preloadNextClip();
   }
@@ -404,20 +406,20 @@
         <div class="playback">
           <div class="playback-head">
             <div class="play-control">
-              {#if !round.result}
-                <button class="play" aria-label={playback === 'playing' ? 'Replay clip' : 'Play clip'}
-                  onclick={play} disabled={playback === 'loading' || Boolean(playbackError)}>
-                  <span class="play-triangle" aria-hidden="true"></span>
-                </button>
-                <div>
+              <button class="play" aria-label={round.result || playback === 'playing' ? 'Replay clip' : 'Play clip'}
+                onclick={play} disabled={playback === 'loading' || (!round.result && Boolean(playbackError))}>
+                <span class="play-triangle" aria-hidden="true"></span>
+              </button>
+              <div>
+                {#if round.result === 'won'}
+                  <strong class="correct-badge" use:flyCorrectBadge><span aria-hidden="true">✓</span> Correct!</strong>
+                {:else if round.result}
+                  <strong>Round over</strong>
+                {:else}
                   <strong>{playback === 'loading' ? 'Loading clip…' : playback === 'playing' ? 'Playing clip' : 'Play clip'}</strong>
                   <span class="clip-time">{timeLabel(unlocked)} unlocked</span>
-                </div>
-              {:else if round.result === 'won'}
-                <strong class="correct-badge" use:flyCorrectBadge><span aria-hidden="true">✓</span> Correct!</strong>
-              {:else}
-                <strong>Round over</strong>
-              {/if}
+                {/if}
+              </div>
             </div>
             <label class="volume">
               <span>Volume</span>
@@ -443,10 +445,12 @@
         {#if playbackError}
           <div class="playback-error">
             <p role="alert" class="error">{playbackError}</p>
-            <div class="button-row">
-              <button class="quiet" onclick={play}>Retry clip</button>
-              <button class="quiet" onclick={drawAnother}>Draw another track</button>
-            </div>
+            {#if !round.result}
+              <div class="button-row">
+                <button class="quiet" onclick={play}>Retry clip</button>
+                <button class="quiet" onclick={drawAnother}>Draw another track</button>
+              </div>
+            {/if}
           </div>
         {/if}
 
@@ -479,7 +483,7 @@
           </div>
           <div class="button-row round-actions">
             <button class="quiet" onclick={copyResult}>Copy result</button>
-            <button class="primary" onclick={nextRound}>Play again</button>
+            <button class="primary" onclick={nextRound}>Next round</button>
           </div>
           {#if shareStatus}<p role="status" class="share-status">{shareStatus}</p>{/if}
           {#if manualCopy}
