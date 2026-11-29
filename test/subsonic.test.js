@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { createClient, discoverAuth, loadCatalog, serverUrl, SubsonicNetworkError } from '../src/subsonic.js';
+import { createClient, discoverAuth, listPlaylists, loadCatalog, loadPlaylistTracks, serverUrl, SubsonicNetworkError } from '../src/subsonic.js';
 
 function apiResponse(fields) {
   return Response.json({ 'subsonic-response': { status: 'ok', ...fields } });
@@ -90,4 +90,23 @@ test('falls back to album browsing when empty-query search repeats its first pag
   assert.deepEqual(offsets, [0, 1]);
   assert.equal(track.id, 'track');
   assert.equal(track.year, 2024);
+});
+
+test('loads playlist choices and deduplicates the selected playlist’s track IDs', async () => {
+  const client = {
+    async call(endpoint, params) {
+      if (endpoint === 'getPlaylists') {
+        assert.deepEqual(params, {});
+        return { playlists: { playlist: [{ id: 'b', name: 'Workout' }, { id: 'a', name: 'Favorites' }] } };
+      }
+      assert.equal(endpoint, 'getPlaylist');
+      assert.deepEqual(params, { id: 'a' });
+      return { playlist: { entry: [{ id: '1' }, { id: '1' }, { id: '2' }] } };
+    },
+  };
+  const { signal } = new AbortController();
+  assert.deepEqual(await listPlaylists(client, signal), [
+    { id: 'a', name: 'Favorites' }, { id: 'b', name: 'Workout' },
+  ]);
+  assert.deepEqual(await loadPlaylistTracks(client, 'a', signal), new Set(['1', '2']));
 });

@@ -377,6 +377,8 @@ dialog::backdrop { background: #090d0bc9; }
   gap: .8rem;
 }
 
+.track-selection { grid-column: 1 / -1; }
+
 .length-fields {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

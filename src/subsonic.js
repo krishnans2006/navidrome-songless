@@ -130,6 +130,20 @@ function appendTracks(tracks, songs, album) {
   }
 }
 
+export async function listPlaylists(client, signal) {
+  const response = await client.call('getPlaylists', {}, signal);
+  return (response.playlists?.playlist ?? [])
+    .filter(({ id, name }) => id && name)
+    .map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+
+export async function loadPlaylistTracks(client, id, signal) {
+  const { playlist } = await client.call('getPlaylist', { id }, signal);
+  if (!playlist) throw new Error('The selected playlist could not be found.');
+  return new Set((playlist.entry ?? []).map((track) => track.id).filter(Boolean));
+}
+
 async function searchCatalog(client, signal, onProgress) {
   const tracks = new Map();
   const seen = new Set();

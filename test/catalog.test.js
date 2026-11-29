@@ -52,3 +52,10 @@ test('timeline places each clip end at its segment boundary and interpolates pla
   }
   assert.equal(timelinePosition(5, DEFAULT_DURATIONS), 70);
 });
+
+test('intersects playlist membership with other filters and keeps an empty playlist empty', () => {
+  const filters = { playlist: 'favorites', starred: true };
+  assert.deepEqual(filterTracks(tracks, filters, new Set(['1', '2'])), [tracks[0]]);
+  assert.deepEqual(filterTracks(tracks, filters, new Set()), []);
+  assert.deepEqual(filterTracks(tracks, filters), []);
+});

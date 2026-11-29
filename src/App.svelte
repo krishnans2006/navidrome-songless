@@ -6,7 +6,7 @@
   import { correctGuess, DEFAULT_DURATIONS, drawTrack, filterTracks, timelinePosition, validDurations } from './catalog.js';
   import { createGlobalSearch } from './musicbrainz.js';
   import { loadSettings, saveSettings } from './storage.js';
-  import { loadCatalog } from './subsonic.js';
+  import { listPlaylists, loadCatalog, loadPlaylistTracks } from './subsonic.js';
 
   const resultMarks = { correct: '🟩', wrong: '🟥', skip: '⬜', unused: '⬛' };
   const numberFormat = new Intl.NumberFormat('en', { maximumSignificantDigits: 8 });
@@ -17,6 +17,12 @@
   let client = $state.raw(null);
   let catalogStatus = $state('');
   let catalogError = $state('');
+  let playlists = $state.raw([]);
+  let playlistTracks;
+  let playlistError = $state('');
+  let playlistListError = $state('');
+  let listingPlaylists = $state(false);
+  let savingSettings = $state(false);
   let round = $state(null);
   let previousId;
   let unavailable = $state.raw(new Set());
@@ -94,12 +100,25 @@
     const request = new AbortController();
     catalogRequest = request;
     catalogError = '';
+    listingPlaylists = false;
     catalogStatus = 'Loading your library…';
     try {
       const tracks = await loadCatalog(connectedClient, request.signal, (count) => {
         if (!request.signal.aborted) catalogStatus = `Loading your library… ${count.toLocaleString()} tracks`;
       });
       if (!request.signal.aborted) {
+        playlistTracks = undefined;
+        playlistError = '';
+        const playlist = settings.filters.playlist;
+        if (playlist) {
+          try {
+            const members = await loadPlaylistTracks(connectedClient, playlist, request.signal);
+            if (!request.signal.aborted && settings.filters.playlist === playlist) playlistTracks = members;
+          } catch (error) {
+            if (!request.signal.aborted && settings.filters.playlist === playlist) playlistError = error.message;
+          }
+        }
+        if (request.signal.aborted) return;
         catalog = tracks;
         nextRound();
       }
@@ -117,6 +136,11 @@
     catalog = null;
     catalogStatus = '';
     catalogError = '';
+    playlists = [];
+    playlistTracks = undefined;
+    playlistError = '';
+    playlistListError = '';
+    listingPlaylists = false;
     round = null;
     previousId = undefined;
     unavailable = new Set();
@@ -124,7 +148,7 @@
   }
 
   function selectTrack() {
-    const eligible = filterTracks(catalog, settings.filters).filter(({ id }) => !unavailable.has(id));
+    const eligible = filterTracks(catalog, settings.filters, playlistTracks).filter(({ id }) => !unavailable.has(id));
     return drawTrack(eligible, settings.weighting, previousId);
   }
 
@@ -241,11 +265,28 @@
   function showSettings() {
     draft = $state.snapshot(settings);
     settingsError = '';
+    savingSettings = false;
     settingsDialog.showModal();
+    if (client && !listingPlaylists) void refreshPlaylists();
   }
 
-  function applySettings(event) {
+  async function refreshPlaylists() {
+    const signal = catalogRequest.signal;
+    playlistListError = '';
+    listingPlaylists = true;
+    try {
+      const options = await listPlaylists(client, signal);
+      if (!signal.aborted) playlists = options;
+    } catch (error) {
+      if (!signal.aborted) playlistListError = error.message;
+    } finally {
+      if (!signal.aborted) listingPlaylists = false;
+    }
+  }
+
+  async function applySettings(event) {
     event.preventDefault();
+    if (savingSettings) return;
     if (!validDurations(draft.durations)) {
       settingsError = 'Enter five positive clip lengths in increasing order.';
       return;
@@ -255,9 +296,28 @@
       settingsError = 'The starting year must come before or equal the ending year.';
       return;
     }
-    if (draft.durations.at(-1) !== settings.durations.at(-1)) unavailable = new Set();
+    const editing = draft;
+    const updated = $state.snapshot(draft);
+    const playlist = updated.filters.playlist;
+    let members = playlist ? playlistTracks : undefined;
+    if (catalog && playlist && (playlist !== settings.filters.playlist || !members)) {
+      const signal = catalogRequest.signal;
+      savingSettings = true;
+      try {
+        members = await loadPlaylistTracks(client, playlist, signal);
+      } catch (error) {
+        if (!signal.aborted && draft === editing) settingsError = error.message;
+        return;
+      } finally {
+        if (draft === editing) savingSettings = false;
+      }
+      if (signal.aborted || draft !== editing || !settingsDialog.open) return;
+    }
+    if (updated.durations.at(-1) !== settings.durations.at(-1)) unavailable = new Set();
     discardQueuedClip();
-    settings = { ...$state.snapshot(draft), volume: settings.volume };
+    playlistTracks = members;
+    playlistError = '';
+    settings = { ...updated, volume: settings.volume };
     saveSettings(settings);
     settingsDialog.close();
     if (catalog && !round) nextRound();
@@ -323,7 +383,11 @@
       </section>
     {:else if !round}
       <section class="panel status-panel">
-        <p role="status">{catalog?.length ? 'No playable tracks match these settings.' : 'No songs found on this server.'}</p>
+        {#if playlistError}
+          <p class="error" role="alert">Could not load the selected playlist. {playlistError}</p>
+        {:else}
+          <p role="status">{catalog?.length ? 'No playable tracks match these settings.' : 'No songs found on this server.'}</p>
+        {/if}
         <div class="button-row">
           <button class="primary" onclick={showSettings}>Settings</button>
           {#if unavailable.size}<button class="quiet" onclick={retryUnavailable}>Retry tracks</button>{/if}
@@ -438,7 +502,7 @@
         <button type="button" class="quiet" onclick={() => settingsDialog.close()}>Close</button>
       </header>
 
-      <fieldset>
+      <fieldset disabled={savingSettings}>
         <legend>Round filters</legend>
         <div class="settings-grid">
           {#each ['genre', 'artist', 'album'] as key}
@@ -454,6 +518,21 @@
             </label>
           {/each}
           <label>
+            Playlist
+            <select bind:value={draft.filters.playlist} disabled={!catalog}>
+              <option value="">Any playlist</option>
+              {#if draft.filters.playlist && !playlists.some(({ id }) => id === draft.filters.playlist)}
+                <option value={draft.filters.playlist}>Saved playlist</option>
+              {/if}
+              {#each playlists as { id, name } (id)}<option value={id}>{name}</option>{/each}
+            </select>
+            {#if listingPlaylists}
+              <span role="status">Loading playlists…</span>
+            {:else if playlistListError}
+              <span class="error">Could not list playlists. {playlistListError}</span>
+            {/if}
+          </label>
+          <label class="track-selection">
             Track selection
             <select bind:value={draft.weighting}>
               <option value="uniform">Uniform random</option>
@@ -473,7 +552,7 @@
         <label class="checkbox"><input type="checkbox" bind:checked={draft.filters.starred} /> Starred tracks only</label>
       </fieldset>
 
-      <fieldset>
+      <fieldset disabled={savingSettings}>
         <legend>Clip lengths (seconds)</legend>
         <div class="length-fields">
           {#each draft.durations as _, index}
@@ -490,7 +569,7 @@
 
       <label>
         Guess suggestions
-        <select bind:value={draft.searchMode}>
+        <select bind:value={draft.searchMode} disabled={savingSettings}>
           <option value="global">Global + library</option>
           <option value="library">Library only</option>
         </select>
@@ -501,7 +580,7 @@
         {#if client}
           <button type="button" class="quiet" onclick={() => { settingsDialog.close(); changeServer(); }}>Change server</button>
         {/if}
-        <button class="primary">Save settings</button>
+        <button class="primary" disabled={savingSettings}>{savingSettings ? 'Loading playlist…' : 'Save settings'}</button>
       </div>
     </form>
   {/if}
