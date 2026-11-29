@@ -9,6 +9,10 @@
   import { listPlaylists, loadCatalog, loadPlaylistTracks } from './subsonic.js';
 
   const resultMarks = { correct: '🟩', wrong: '🟥', skip: '⬜', unused: '⬛' };
+  const weightingLabels = [
+    'Strongly favor least played', 'Favor least played', 'Slightly favor least played', 'Equal odds',
+    'Slightly favor most played', 'Favor most played', 'Strongly favor most played',
+  ];
   const numberFormat = new Intl.NumberFormat('en', { maximumSignificantDigits: 8 });
   const globalSearch = createGlobalSearch();
 
@@ -532,14 +536,16 @@
               <span class="error">Could not list playlists. {playlistListError}</span>
             {/if}
           </label>
-          <label class="track-selection">
-            Track selection
-            <select bind:value={draft.weighting}>
-              <option value="uniform">Uniform random</option>
-              <option value="most">Favor most played</option>
-              <option value="least">Favor least played</option>
-            </select>
-          </label>
+          <div class="track-selection">
+            <label for="track-weighting">Track selection</label>
+            <span id="track-weighting-help" class="weighting-help">Choose which tracks to prioritize</span>
+            <input id="track-weighting" type="range" min="-3" max="3" step="1" list="track-weighting-stops"
+              aria-describedby="track-weighting-help" aria-valuetext={weightingLabels[draft.weighting + 3]} bind:value={draft.weighting} />
+            <datalist id="track-weighting-stops">
+              {#each weightingLabels as _, index}<option value={index - 3}></option>{/each}
+            </datalist>
+            <span class="weighting-scale" aria-hidden="true"><span>Least played</span><span>Equal</span><span>Most played</span></span>
+          </div>
           <label>
             From year
             <input type="number" min="1" step="1" bind:value={draft.filters.from} />

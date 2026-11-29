@@ -17,11 +17,11 @@ test('combines catalog filters, includes year endpoints, and distinguishes same-
 });
 
 test('weights both ways and avoids an immediate repeat when possible', () => {
-  assert.equal(drawTrack(tracks, 'uniform', '', () => 0.5), tracks[1]);
-  assert.equal(drawTrack(tracks, 'most', '', () => 0.5), tracks[0]);
-  assert.equal(drawTrack(tracks, 'least', '', () => 0.5), tracks[1]);
-  assert.equal(drawTrack(tracks, 'most', '1', () => 0), tracks[1]);
-  assert.equal(drawTrack([tracks[1]], 'least', '2', () => 0), tracks[1]);
+  assert.equal(drawTrack(tracks, 0, '', () => 0.5), tracks[1]);
+  assert.equal(drawTrack(tracks, 3, '', () => 0.5), tracks[0]);
+  assert.equal(drawTrack(tracks, -3, '', () => 0.5), tracks[1]);
+  assert.equal(drawTrack(tracks, 3, '1', () => 0), tracks[1]);
+  assert.equal(drawTrack([tracks[1]], -3, '2', () => 0), tracks[1]);
   assert.equal(drawTrack([], 'least'), undefined);
 });
 
@@ -58,4 +58,13 @@ test('intersects playlist membership with other filters and keeps an empty playl
   assert.deepEqual(filterTracks(tracks, filters, new Set(['1', '2'])), [tracks[0]]);
   assert.deepEqual(filterTracks(tracks, filters, new Set()), []);
   assert.deepEqual(filterTracks(tracks, filters), []);
+});
+
+test('each track selection step samples according to its normalized weights', () => {
+  for (let bias = -3; bias <= 3; bias++) {
+    const weight = 10 ** (bias / 3);
+    const split = weight / (weight + 1);
+    assert.equal(drawTrack(tracks, bias, '', () => split - 0.000001), tracks[0]);
+    assert.equal(drawTrack(tracks, bias, '', () => split + 0.000001), tracks[1]);
+  }
 });

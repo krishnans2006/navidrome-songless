@@ -377,7 +377,19 @@ dialog::backdrop { background: #090d0bc9; }
   gap: .8rem;
 }
 
-.track-selection { grid-column: 1 / -1; }
+.track-selection { grid-column: 1 / -1; display: grid; gap: .3rem; }
+.track-selection input { width: 100%; margin: 0; }
+
+.weighting-help, .weighting-scale { color: var(--muted); font-size: .875rem; }
+
+.weighting-scale {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-weight: 400;
+}
+
+.weighting-scale span:nth-child(2) { text-align: center; }
+.weighting-scale span:last-child { text-align: right; }
 
 .length-fields {
   display: grid;

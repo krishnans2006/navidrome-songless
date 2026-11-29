@@ -22,11 +22,14 @@ function write(key, value) {
 
 export function loadSettings() {
   const saved = read(SETTINGS);
+  let { weighting } = saved;
+  if (weighting === 'most') weighting = 3;
+  if (weighting === 'least') weighting = -3;
   return {
     filters: { ...DEFAULT_FILTERS, ...saved.filters },
     durations: validDurations(saved.durations) ? saved.durations : [...DEFAULT_DURATIONS],
     volume: typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 0.7,
-    weighting: ['most', 'least'].includes(saved.weighting) ? saved.weighting : 'uniform',
+    weighting: Number.isInteger(weighting) && Math.abs(weighting) <= 3 ? weighting : 0,
     searchMode: saved.searchMode === 'library' ? 'library' : 'global',
   };
 }

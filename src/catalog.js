@@ -55,12 +55,12 @@ export function filterTracks(tracks, filters, playlistTracks) {
   );
 }
 
-export function drawTrack(tracks, mode, previousId, random = Math.random) {
+export function drawTrack(tracks, bias, previousId, random = Math.random) {
   const alternatives = tracks.filter((track) => track.id !== previousId);
   const pool = alternatives.length ? alternatives : tracks;
-  if (mode === 'uniform') return pool[Math.floor(random() * pool.length)];
+  if (bias === 0) return pool[Math.floor(random() * pool.length)];
 
-  const weights = pool.map(({ playCount }) => mode === 'most' ? 1 + playCount : 1 / (1 + playCount));
+  const weights = pool.map(({ playCount }) => (1 + playCount) ** (bias / 3));
   let roll = random() * weights.reduce((sum, weight) => sum + weight, 0);
   return pool.find((_, index) => (roll -= weights[index]) < 0) ?? pool.at(-1);
 }
