@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { createClient, discoverAuth, loadCatalog, serverUrl } from '../src/subsonic.js';
+import { createClient, discoverAuth, loadCatalog, serverUrl, SubsonicNetworkError } from '../src/subsonic.js';
 
 function apiResponse(fields) {
   return Response.json({ 'subsonic-response': { status: 'ok', ...fields } });
@@ -36,6 +36,22 @@ test('discovers API key support and sends key or salted credentials through the 
   await assert.rejects(createClient('http://example.com', {
     method: 'legacy', username: 'me', secret: 'password',
   }).call('ping'), /requires an HTTPS server URL/);
+});
+
+test('reports a failed connection and allows retry', async (t) => {
+  let reachable = false;
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!reachable) throw new TypeError('Failed to fetch');
+    return apiResponse({ openSubsonicExtensions: [] });
+  });
+
+  const base = 'https://music.example.com';
+  await assert.rejects(discoverAuth(base), {
+    constructor: SubsonicNetworkError,
+    message: /check local network access in Songless’s browser site permissions/i,
+  });
+  reachable = true;
+  assert.equal(await discoverAuth(base), false);
 });
 
 test('reads short pages until an empty one and skips non-music rows', async () => {

@@ -2,7 +2,7 @@ import { md5 } from 'js-md5';
 import { libraryTrack } from './catalog.js';
 
 const PAGE_SIZE = 200;
-const NETWORK_ERROR = 'Could not reach the music server. Check the URL, network or Tailscale connection, TLS certificate, CORS, and browser site permissions.';
+export class SubsonicNetworkError extends Error {}
 
 class SubsonicError extends Error {
   constructor(code) {
@@ -68,7 +68,9 @@ async function request(base, endpoint, params, credentials, signal, timeout = 15
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error(NETWORK_ERROR);
+    throw new SubsonicNetworkError(timeoutSignal.aborted
+      ? 'The music server request timed out. If your browser asked for local network access, allow it and retry.'
+      : 'The browser could not read the music server API. For a private server, check local network access in Songless’s browser site permissions, then retry.');
   }
 
   if (response.status === 401 || response.status === 403) throw new SubsonicError(50);
@@ -92,12 +94,11 @@ async function jsonResponse(response) {
 
 export async function discoverAuth(base, signal) {
   try {
-    const data = await jsonResponse(await request(base, 'getOpenSubsonicExtensions', {}, null, signal));
+    const data = await jsonResponse(await request(base, 'getOpenSubsonicExtensions', {}, null, signal, 30000));
     return (data.openSubsonicExtensions ?? []).some(({ name }) => name === 'apiKeyAuthentication');
   } catch (error) {
-    if (error instanceof SubsonicError && [0, 10, 40, 50, 70].includes(error.code)) return false;
-    if (error.message !== NETWORK_ERROR && !signal.aborted) return false;
-    throw error;
+    if (signal?.aborted || error instanceof SubsonicNetworkError) throw error;
+    return false;
   }
 }
 

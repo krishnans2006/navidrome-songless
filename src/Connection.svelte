@@ -1,6 +1,6 @@
 <script>
   import { onDestroy } from 'svelte';
-  import { createClient, discoverAuth, serverUrl } from './subsonic.js';
+  import { createClient, discoverAuth, serverUrl, SubsonicNetworkError } from './subsonic.js';
   import { forgetConnection, forgetSecret, loadConnection, saveConnection } from './storage.js';
 
   let { onconnect } = $props();
@@ -66,7 +66,13 @@
     try {
       const base = serverUrl(url);
       if (base !== checkedUrl) {
-        keySupported = await discoverAuth(base, controller.signal);
+        try {
+          keySupported = await discoverAuth(base, controller.signal);
+        } catch (cause) {
+          if (!(cause instanceof SubsonicNetworkError)) throw cause;
+          keySupported = undefined;
+          error = cause.message;
+        }
         checkedUrl = base;
         url = base;
         if (keySupported) method = 'key';
@@ -80,7 +86,7 @@
       }
       const client = createClient(base, credentials);
       await client.call('ping', {}, controller.signal);
-      saveConnection({ ...credentials, url: base, keySupported }, remember);
+      saveConnection({ ...credentials, url: base, keySupported: keySupported || method === 'key' }, remember);
       onconnect(client);
     } catch (cause) {
       if (!controller.signal.aborted) error = cause.message;
@@ -104,7 +110,7 @@
         <label>
           Authentication
           <select value={method} onchange={changeMethod}>
-            {#if keySupported}<option value="key">API key</option>{/if}
+            {#if keySupported !== false}<option value="key">API key</option>{/if}
             <option value="token">Username and password</option>
             {#if checkedUrl.startsWith('https://')}
               <option value="legacy">Legacy password (HTTPS)</option>
