@@ -9,3 +9,4 @@
 - Filter by genre, artist, album, year range, and more
 - Customize the algorithm to focus on most played (or least played) tracks
 - Customize snippet length for easier or more challenging gameplay
+- Guess songs from your own music library, or from a global list of songs
