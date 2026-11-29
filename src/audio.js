@@ -1,3 +1,22 @@
+const AUDIBLE_LEVEL = 0.002;
+
+function findAudioStart(channels, sampleRate) {
+  const length = channels[0].length;
+  const windowSize = Math.max(1, Math.round(sampleRate * 0.01));
+  for (let start = 0; start < length; start += windowSize) {
+    const end = Math.min(start + windowSize, length);
+    const threshold = (end - start) * AUDIBLE_LEVEL ** 2;
+    for (const samples of channels) {
+      let energy = 0;
+      for (let index = start; index < end; index++) {
+        energy += samples[index] ** 2;
+      }
+      if (energy >= threshold) return Math.max(0, start - windowSize);
+    }
+  }
+  return 0;
+}
+
 export function createAudioPlayer(onProgress, onEnd) {
   let context;
   let decoder;
@@ -49,9 +68,11 @@ export function createAudioPlayer(onProgress, onEnd) {
       const frames = Math.ceil(duration * decoded.sampleRate);
       if (decoded.length < frames) throw new Error('This track is shorter than the longest clip.');
 
-      const intro = decoder.createBuffer(decoded.numberOfChannels, frames, decoded.sampleRate);
-      for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
-        intro.copyToChannel(decoded.getChannelData(channel).subarray(0, frames), channel);
+      const channels = Array.from({ length: decoded.numberOfChannels }, (_, index) => decoded.getChannelData(index));
+      const start = Math.min(findAudioStart(channels, decoded.sampleRate), decoded.length - frames);
+      const intro = decoder.createBuffer(channels.length, frames, decoded.sampleRate);
+      for (const [index, samples] of channels.entries()) {
+        intro.copyToChannel(samples.subarray(start, start + frames), index);
       }
       return intro;
     },
