@@ -1,5 +1,6 @@
 export function createAudioPlayer(onProgress, onEnd) {
   let context;
+  let decoder;
   let gain;
   let source;
   let frame;
@@ -27,11 +28,14 @@ export function createAudioPlayer(onProgress, onEnd) {
       if (gain) gain.gain.value = volume;
     },
     async load(client, id, duration, signal) {
+      decoder ??= new OfflineAudioContext(1, 1, 44100);
       let decoded;
       let lastError;
       for (const format of ['mp3', 'raw']) {
         try {
-          decoded = await context.decodeAudioData(await client.stream(id, format, signal));
+          const bytes = await client.stream(id, format, signal);
+          signal.throwIfAborted();
+          decoded = await decoder.decodeAudioData(bytes);
           break;
         } catch (error) {
           signal.throwIfAborted();
@@ -45,7 +49,7 @@ export function createAudioPlayer(onProgress, onEnd) {
       const frames = Math.ceil(duration * decoded.sampleRate);
       if (decoded.length < frames) throw new Error('This track is shorter than the longest clip.');
 
-      const intro = context.createBuffer(decoded.numberOfChannels, frames, decoded.sampleRate);
+      const intro = decoder.createBuffer(decoded.numberOfChannels, frames, decoded.sampleRate);
       for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
         intro.copyToChannel(decoded.getChannelData(channel).subarray(0, frames), channel);
       }
