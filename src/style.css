@@ -377,12 +377,12 @@ dialog::backdrop { background: #090d0bc9; }
   gap: .8rem;
 }
 
-.track-selection { grid-column: 1 / -1; display: grid; gap: .3rem; }
+.track-selection { gap: .3rem; }
 .track-selection input { width: 100%; margin: 0; }
 
-.weighting-help, .weighting-scale { color: var(--muted); font-size: .875rem; }
-
 .weighting-scale {
+  color: var(--muted);
+  font-size: .875rem;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   font-weight: 400;
@@ -397,8 +397,8 @@ dialog::backdrop { background: #090d0bc9; }
   gap: .4rem;
 }
 
+.settings-form fieldset + fieldset { margin-top: .6rem; }
 .settings-form fieldset > button { justify-self: start; }
-.hint { margin-top: -.65rem; }
 
 .sr-only {
   position: absolute;

@@ -536,16 +536,6 @@
               <span class="error">Could not list playlists. {playlistListError}</span>
             {/if}
           </label>
-          <div class="track-selection">
-            <label for="track-weighting">Track selection</label>
-            <span id="track-weighting-help" class="weighting-help">Choose which tracks to prioritize</span>
-            <input id="track-weighting" type="range" min="-3" max="3" step="1" list="track-weighting-stops"
-              aria-describedby="track-weighting-help" aria-valuetext={weightingLabels[draft.weighting + 3]} bind:value={draft.weighting} />
-            <datalist id="track-weighting-stops">
-              {#each weightingLabels as _, index}<option value={index - 3}></option>{/each}
-            </datalist>
-            <span class="weighting-scale" aria-hidden="true"><span>Least played</span><span>Equal</span><span>Most played</span></span>
-          </div>
           <label>
             From year
             <input type="number" min="1" step="1" bind:value={draft.filters.from} />
@@ -556,6 +546,18 @@
           </label>
         </div>
         <label class="checkbox"><input type="checkbox" bind:checked={draft.filters.starred} /> Starred tracks only</label>
+      </fieldset>
+
+      <fieldset class="track-selection" disabled={savingSettings}>
+        <legend id="track-weighting-title">Track selection</legend>
+        <p id="track-weighting-help" class="hint">Choose which tracks to prioritize</p>
+        <input type="range" min="-3" max="3" step="1" list="track-weighting-stops"
+          aria-labelledby="track-weighting-title" aria-describedby="track-weighting-help"
+          aria-valuetext={weightingLabels[draft.weighting + 3]} bind:value={draft.weighting} />
+        <datalist id="track-weighting-stops">
+          {#each weightingLabels as _, index}<option value={index - 3}></option>{/each}
+        </datalist>
+        <div class="weighting-scale" aria-hidden="true"><span>Least played</span><span>Equal</span><span>Most played</span></div>
       </fieldset>
 
       <fieldset disabled={savingSettings}>
@@ -573,14 +575,17 @@
         </button>
       </fieldset>
 
-      <label>
-        Guess suggestions
-        <select bind:value={draft.searchMode} disabled={savingSettings}>
+      <fieldset disabled={savingSettings}>
+        <legend id="guess-suggestions-title">Guess suggestions</legend>
+        <select aria-labelledby="guess-suggestions-title"
+          aria-describedby={draft.searchMode === 'global' ? 'guess-suggestions-help' : undefined} bind:value={draft.searchMode}>
           <option value="global">Global + library</option>
           <option value="library">Library only</option>
         </select>
-      </label>
-      {#if draft.searchMode === 'global'}<p class="hint">Global search sends your typed query to MusicBrainz.</p>{/if}
+        {#if draft.searchMode === 'global'}
+          <p id="guess-suggestions-help" class="hint">Global search sends your typed query to MusicBrainz.</p>
+        {/if}
+      </fieldset>
       {#if settingsError}<p class="error" role="alert">{settingsError}</p>{/if}
       <div class="button-row settings-actions">
         {#if client}
