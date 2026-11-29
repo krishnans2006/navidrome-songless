@@ -395,6 +395,11 @@
               {:else}
                 <span class="sr-only">Unused</span>
               {/if}
+              {#if index === round.durations.length - 1 && round.attempts.at(-1)?.kind === 'wrong'}
+                {#key round.attempts.length}
+                  <strong class="incorrect-badge" aria-hidden="true">× Incorrect</strong>
+                {/key}
+              {/if}
             </li>
           {/each}
         </ol>

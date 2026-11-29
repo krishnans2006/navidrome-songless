@@ -287,6 +287,29 @@ button.play {
 .attempts .correct { border-color: var(--accent); background: #2d3d25; }
 .attempts .skip { color: var(--muted); }
 
+.attempts li:last-child { position: relative; }
+
+.incorrect-badge {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid #805b53;
+  border-radius: .5rem;
+  padding: .25rem .65rem;
+  background: #402b26;
+  color: var(--error);
+  font-size: .875rem;
+  pointer-events: none;
+  animation: incorrect-fade 950ms ease-out forwards;
+}
+
+@keyframes incorrect-fade {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
 .correct-badge {
   position: relative;
   z-index: 2;
@@ -301,6 +324,10 @@ button.play {
 
 @media (prefers-reduced-motion: no-preference) {
   .correct-badge { animation: correct-highlight 650ms ease-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .incorrect-badge { animation-timing-function: step-end; }
 }
 
 @keyframes correct-highlight {
