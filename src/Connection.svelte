@@ -109,12 +109,9 @@
       {#if checkedUrl}
         <label>
           Authentication
-          <select value={method} onchange={changeMethod}>
+          <select value={method === 'legacy' ? 'token' : method} onchange={changeMethod}>
             {#if keySupported !== false}<option value="key">API key</option>{/if}
             <option value="token">Username and password</option>
-            {#if checkedUrl.startsWith('https://')}
-              <option value="legacy">Legacy password (HTTPS)</option>
-            {/if}
           </select>
         </label>
 
@@ -129,6 +126,17 @@
           {method === 'key' ? 'API key' : 'Password'}
           <input type="password" bind:value={secret} required autocomplete={method === 'key' ? 'off' : 'current-password'} />
         </label>
+
+        {#if method !== 'key' && checkedUrl.startsWith('https://')}
+          <div>
+            <label class="checkbox">
+              <input type="checkbox" checked={method === 'legacy'} aria-describedby="compatibility-help"
+                onchange={(event) => { method = event.currentTarget.checked ? 'legacy' : 'token'; }} />
+              Compatibility mode
+            </label>
+            <p id="compatibility-help" class="search-status">Uses your password directly over HTTPS for servers that don’t support salted tokens, such as older Subsonic servers or some LDAP setups.</p>
+          </div>
+        {/if}
 
         <label class="checkbox">
           <input type="checkbox" checked={remember} onchange={changeRemember} />
