@@ -1,6 +1,15 @@
 export const DEFAULT_DURATIONS = [0.1, 0.5, 2, 8, 15];
 export const DEFAULT_FILTERS = { genre: '', artist: '', album: '', from: '', to: '', starred: false };
 
+export function timelinePosition(time, durations) {
+  if (time <= 0) return 0;
+  const segment = durations.findIndex((end) => time <= end);
+  if (segment === -1) return 100;
+  const start = durations[segment - 1] ?? 0;
+  const fraction = (time - start) / (durations[segment] - start);
+  return ((segment + fraction) / durations.length) * 100;
+}
+
 export function validDurations(values) {
   return Array.isArray(values) && values.length === 5 &&
     values.every((value, index) => Number.isFinite(value) && value > (values[index - 1] ?? 0));

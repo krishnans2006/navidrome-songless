@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { correctGuess, DEFAULT_DURATIONS, drawTrack, filterTracks, libraryTrack, mergeGuesses, searchLibrary, validDurations } from '../src/catalog.js';
+import { correctGuess, DEFAULT_DURATIONS, drawTrack, filterTracks, libraryTrack, mergeGuesses, searchLibrary, timelinePosition, validDurations } from '../src/catalog.js';
 
 const tracks = [
   libraryTrack({ id: '1', title: 'Déjà Vu', artist: 'Example', album: 'Hits', albumId: 'a', year: 1999,
@@ -42,4 +42,13 @@ test('accepts only five positive and increasing clip durations', () => {
   assert.equal(validDurations([0, 0.5, 2, 8, 15]), false);
   assert.equal(validDurations([0.1, 0.5, 2, 2, 15]), false);
   assert.equal(validDurations([0.1, 0.5, 2, 8, Infinity]), false);
+});
+
+test('timeline places each clip end at its segment boundary and interpolates playback', () => {
+  for (const durations of [DEFAULT_DURATIONS, [1, 1.1, 1.2, 1.3, 60]]) {
+    assert.deepEqual(durations.map((time) => timelinePosition(time, durations)), [20, 40, 60, 80, 100]);
+    assert.equal(timelinePosition(0, durations), 0);
+    assert.equal(timelinePosition(durations[0] / 2, durations), 10);
+  }
+  assert.equal(timelinePosition(5, DEFAULT_DURATIONS), 70);
 });

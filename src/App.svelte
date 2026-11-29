@@ -3,7 +3,7 @@
   import Autocomplete from './Autocomplete.svelte';
   import Connection from './Connection.svelte';
   import { createAudioPlayer } from './audio.js';
-  import { correctGuess, DEFAULT_DURATIONS, drawTrack, filterTracks, validDurations } from './catalog.js';
+  import { correctGuess, DEFAULT_DURATIONS, drawTrack, filterTracks, timelinePosition, validDurations } from './catalog.js';
   import { createGlobalSearch } from './musicbrainz.js';
   import { loadSettings, saveSettings } from './storage.js';
   import { loadCatalog } from './subsonic.js';
@@ -335,10 +335,10 @@
           <div class="timeline" role="progressbar" aria-label="Clip playback"
             aria-valuemin="0" aria-valuemax={longest} aria-valuenow={progress}
             aria-valuetext={`${timeLabel(progress)} played, ${timeLabel(unlocked)} unlocked`}>
-            <div class="unlocked" style:width={`${unlocked / longest * 100}%`}></div>
-            <div class="elapsed" style:width={`${progress / longest * 100}%`}></div>
+            <div class="unlocked" style:width={`${timelinePosition(unlocked, round.durations)}%`}></div>
+            <div class="elapsed" style:width={`${timelinePosition(progress, round.durations)}%`}></div>
             {#each round.durations as duration}
-              <span class="boundary" style:left={`${duration / longest * 100}%`} aria-hidden="true"></span>
+              <span class="boundary" style:left={`${timelinePosition(duration, round.durations)}%`} aria-hidden="true"></span>
             {/each}
           </div>
           <ol class="durations" aria-label="Clip lengths">
