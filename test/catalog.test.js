@@ -12,7 +12,7 @@ const tracks = [
 test('combines catalog filters, includes year endpoints, and distinguishes same-named albums', () => {
   assert.deepEqual(filterTracks(tracks, { genre: 'Pop', artist: 'Example', from: 1999, to: 2000 }), tracks);
   assert.deepEqual(filterTracks(tracks, { album: 'b' }), [tracks[1]]);
-  assert.deepEqual(filterTracks(tracks, { genre: 'Pop', artist: 'Example', from: 1999, to: 2000, starred: true }), [tracks[0]]);
+  assert.deepEqual(filterTracks(tracks, { genre: 'Pop', artist: 'Example', from: 1999, to: 2000, favoritesOnly: true }), [tracks[0]]);
   assert.deepEqual(filterTracks(tracks, { year: 2001, from: 2001 }), []);
 });
 
@@ -54,7 +54,7 @@ test('timeline places each clip end at its segment boundary and interpolates pla
 });
 
 test('intersects playlist membership with other filters and keeps an empty playlist empty', () => {
-  const filters = { playlist: 'favorites', starred: true };
+  const filters = { playlist: 'favorites', favoritesOnly: true };
   assert.deepEqual(filterTracks(tracks, filters, new Set(['1', '2'])), [tracks[0]]);
   assert.deepEqual(filterTracks(tracks, filters, new Set()), []);
   assert.deepEqual(filterTracks(tracks, filters), []);

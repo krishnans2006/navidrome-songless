@@ -10,7 +10,7 @@
 ## Catalog and random selection
 
 - Enumerate tracks with paginated, empty-query `search3`. If the server does not support enumeration there, fall back to paged `getAlbumList2` and retrieve tracks through `getAlbum` with limited concurrency. Keep only the metadata needed for filtering, guessing, and playback. Show catalog loading progress and offer a retry if loading fails. [OpenSubsonic `search3`](https://opensubsonic.github.io/docs/endpoints/search3/), [OpenSubsonic `getAlbumList2`](https://opensubsonic.github.io/docs/endpoints/getalbumlist2/)
-- Put genre, artist, album, inclusive year range, and starred-only filters in Settings. Combine active filters and show a message if none qualify. Draw uniformly by default. Weight **Most played** by `1 + playCount` and **Least played** by `1 / (1 + playCount)`, treating missing counts as zero. Avoid immediate repeats when another eligible track exists. [OpenSubsonic track metadata](https://opensubsonic.github.io/docs/responses/child/)
+- Put genre, artist, album, inclusive year range, and favorites-only filters in Settings. Combine active filters and show a message if none qualify. Draw uniformly by default. Weight **Most played** by `1 + playCount` and **Least played** by `1 / (1 + playCount)`, treating missing counts as zero. Avoid immediate repeats when another eligible track exists. [OpenSubsonic track metadata](https://opensubsonic.github.io/docs/responses/child/)
 
 ## Play, guess, and share
 

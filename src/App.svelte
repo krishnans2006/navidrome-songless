@@ -552,7 +552,7 @@
             <input type="number" min="1" step="1" bind:value={draft.filters.to} />
           </label>
         </div>
-        <label class="checkbox"><input type="checkbox" bind:checked={draft.filters.starred} /> Starred tracks only</label>
+        <label class="checkbox"><input type="checkbox" bind:checked={draft.filters.favoritesOnly} /> Favorites only</label>
       </fieldset>
 
       <fieldset class="track-selection" disabled={savingSettings}>

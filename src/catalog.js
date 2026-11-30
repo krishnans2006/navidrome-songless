@@ -1,5 +1,5 @@
 export const DEFAULT_DURATIONS = [0.1, 0.5, 2, 8, 15];
-export const DEFAULT_FILTERS = { genre: '', artist: '', album: '', playlist: '', from: '', to: '', starred: false };
+export const DEFAULT_FILTERS = { genre: '', artist: '', album: '', playlist: '', from: '', to: '', favoritesOnly: false };
 
 export function timelinePosition(time, durations) {
   if (time <= 0) return 0;
@@ -38,7 +38,7 @@ export function libraryTrack(song, album = {}) {
     genres,
     year: Number(song.year || album.year) || 0,
     playCount: Number.isFinite(playCount) ? Math.max(0, playCount) : 0,
-    starred: Boolean(song.starred),
+    favorite: Boolean(song.starred),
     searchText: normalize([song.title, artist, albumName].filter(Boolean).join(' ')),
   };
 }
@@ -51,7 +51,7 @@ export function filterTracks(tracks, filters, playlistTracks) {
     (!filters.playlist || playlistTracks?.has(track.id)) &&
     (!filters.from || (track.year && track.year >= filters.from)) &&
     (!filters.to || (track.year && track.year <= filters.to)) &&
-    (!filters.starred || track.starred)
+    (!filters.favoritesOnly || track.favorite)
   );
 }
 
