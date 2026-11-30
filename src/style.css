@@ -142,6 +142,7 @@ h2 { font-size: 1.25rem; letter-spacing: -.025em; }
 }
 
 .connect-panel h2 { margin-bottom: 1rem; }
+.connection-privacy { margin-bottom: 1rem; }
 .connect-panel form, .status-panel, .settings-form { display: grid; gap: 1rem; }
 .status-panel { justify-items: start; }
 

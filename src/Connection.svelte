@@ -96,6 +96,7 @@
   }
 </script>
 
+<p class="hint connection-privacy">Runs entirely in your browser: no server-side code or telemetry</p>
 <section class="panel connect-panel" aria-labelledby="connect-title">
   <h2 id="connect-title">Connect to your music server</h2>
   <form onsubmit={submit}>
