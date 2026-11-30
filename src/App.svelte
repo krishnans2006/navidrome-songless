@@ -500,6 +500,9 @@
       </section>
     {/if}
   </main>
+  <footer class="site-footer">
+    <a href="https://github.com/krishnans2006/navidrome-songless" target="_blank" rel="noopener">GitHub</a>
+  </footer>
 </div>
 
 <dialog bind:this={settingsDialog} aria-labelledby="settings-title">

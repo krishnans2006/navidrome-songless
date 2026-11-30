@@ -124,6 +124,15 @@ h1 {
 h1 span { color: var(--accent); }
 h2 { font-size: 1.25rem; letter-spacing: -.025em; }
 
+.site-footer {
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: .875rem;
+}
+
+.site-footer a { color: var(--muted); }
+.site-footer a:hover { color: var(--accent); }
+
 .panel, dialog {
   border: 1px solid var(--line);
   border-radius: 1rem;
